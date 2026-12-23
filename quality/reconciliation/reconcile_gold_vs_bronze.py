@@ -448,7 +448,7 @@ def main() -> int:
     con = duckdb.connect()
     try:
         con.execute(f"ATTACH '{DUCKDB_PATH.as_posix()}' AS gold_db (READ_ONLY)")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         log.error("Não foi possível abrir Gold DuckDB: %s", exc)
         con.close()
         return 1

@@ -7,15 +7,15 @@ Usado no fluxo de geração em lotes:
   → generate_data.py --skip-ddl (lote N+1) → ...
 """
 
+import logging
 import os
 import sys
-import logging
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+import psycopg2
 from dotenv import load_dotenv
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 load_dotenv()
-import psycopg2
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 log = logging.getLogger(__name__)

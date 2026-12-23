@@ -41,7 +41,6 @@ from generate_data import (  # noqa: E402
     METODOS_PAGAMENTO,
     MOTIVOS_DEVOLUCAO,
     connect,
-    gen_daily,
     rand_ts,
     round2,
     seasonality_factor,
@@ -262,7 +261,7 @@ def _gen_saldo_estoque_snapshot(
             ) = 1
             """
         ).df()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         log.warning(f"saldo_estoque: erro ao ler Bronze ({exc}) — snapshot ignorado.")
         return []
 

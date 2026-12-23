@@ -124,7 +124,7 @@ def upload_to_gcs(local_path: Path, table: TableConfig, ingested_at: datetime) -
         )
         bucket.blob(blob_name).upload_from_filename(str(local_path))
         log.info(f"[{table.full_name}] GCS upload → gs://{GCS_BUCKET}/{blob_name}")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         log.warning(f"[{table.full_name}] GCS upload falhou (pipeline continua): {exc}")
 
 

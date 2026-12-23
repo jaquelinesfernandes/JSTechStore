@@ -110,7 +110,7 @@ def main():
                 stats["size_mb"],
                 stats["seconds"],
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             errors.append((table, str(exc)))
             log.error("  ❌ %-30s ERRO: %s", table, exc)
 

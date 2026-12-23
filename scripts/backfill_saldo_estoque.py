@@ -237,7 +237,7 @@ def parse_args() -> argparse.Namespace:
     )
     p.add_argument(
         "--end",
-        default=date.today().isoformat(),
+        default=date.today().isoformat(),  # noqa: DTZ011
         help="Data final do backfill (padrão: hoje)",
     )
     p.add_argument(

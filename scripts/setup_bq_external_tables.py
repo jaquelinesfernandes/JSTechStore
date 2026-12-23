@@ -95,7 +95,7 @@ def main() -> int:
     for schema, table in TABLES:
         try:
             create_external_table(client, schema, table, args.dry_run)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             print(f"  ✗ {schema}.{table}: {exc}")
             return 1
 
