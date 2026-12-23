@@ -265,8 +265,8 @@ def main() -> int:
         try:
             with pg_con.cursor() as _cur:
                 _cur.execute("SELECT COUNT(*) FROM vendas.pedidos")
-                _in_parquet_mode = (_cur.fetchone()[0] == 0)
-        except Exception:
+                _in_parquet_mode = _cur.fetchone()[0] == 0
+        except Exception:  # noqa: BLE001
             _in_parquet_mode = True  # Erro de acesso = banco não é fonte primária
 
     if _in_parquet_mode:

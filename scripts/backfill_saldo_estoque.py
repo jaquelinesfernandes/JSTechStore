@@ -56,11 +56,7 @@ BRONZE_PATH = _PROJECT_ROOT / "data" / "bronze"
 
 def _parquet_glob(schema: str, table: str) -> list[str]:
     """Retorna lista de Parquets reais (sem stubs) de uma tabela Bronze."""
-    return sorted(
-        str(f)
-        for f in (BRONZE_PATH / schema / table).rglob("*.parquet")
-        if "stub_empty" not in f.name
-    )
+    return sorted(str(f) for f in (BRONZE_PATH / schema / table).rglob("*.parquet") if "stub_empty" not in f.name)
 
 
 def load_initial_saldo() -> pd.DataFrame:
@@ -72,8 +68,10 @@ def load_initial_saldo() -> pd.DataFrame:
             "Execute a ingestão completa primeiro."
         )
 
-    df = duckdb.connect().execute(
-        f"""
+    df = (
+        duckdb.connect()
+        .execute(
+            f"""
         SELECT id_saldo, id_produto, id_loja,
                qtd_disponivel, qtd_reservada, qtd_minima,
                CAST(dt_ultima_atualizacao AS DATE) AS dt_ultima_atualizacao,
@@ -84,7 +82,9 @@ def load_initial_saldo() -> pd.DataFrame:
             ORDER BY updated_at DESC
         ) = 1
         """
-    ).df()
+        )
+        .df()
+    )
     return df
 
 
@@ -95,8 +95,10 @@ def load_all_movs() -> pd.DataFrame:
         log.warning("Nenhum Parquet de movimentacoes encontrado — backfill sem movimentos.")
         return pd.DataFrame(columns=["id_produto", "id_loja", "dt", "qtd_net"])
 
-    df = duckdb.connect().execute(
-        f"""
+    df = (
+        duckdb.connect()
+        .execute(
+            f"""
         SELECT
             CAST(id_produto AS INTEGER)           AS id_produto,
             CAST(id_loja    AS INTEGER)           AS id_loja,
@@ -107,7 +109,9 @@ def load_all_movs() -> pd.DataFrame:
         GROUP BY 1, 2, 3
         ORDER BY 1, 2, 3
         """
-    ).df()
+        )
+        .df()
+    )
     return df
 
 
@@ -124,18 +128,15 @@ def run_backfill(
     # ── 1. Saldo inicial ──────────────────────────────────────────────────────
     df_saldo_inicial = load_initial_saldo()
     saldo_ref_date = df_saldo_inicial["dt_ultima_atualizacao"].iloc[0]
-    log.info(
-        f"Saldo inicial carregado: {len(df_saldo_inicial):,} linhas "
-        f"(ref: {saldo_ref_date})"
-    )
+    log.info(f"Saldo inicial carregado: {len(df_saldo_inicial):,} linhas (ref: {saldo_ref_date})")
 
     # Converte para dict mutável: (id_produto, id_loja) → {qtd_disponivel, ...}
     saldo_map: dict[tuple[int, int], dict] = {
         (int(r["id_produto"]), int(r["id_loja"])): {
-            "id_saldo":       int(r["id_saldo"]),
+            "id_saldo": int(r["id_saldo"]),
             "qtd_disponivel": int(r["qtd_disponivel"]),
-            "qtd_reservada":  int(r["qtd_reservada"]),
-            "qtd_minima":     int(r["qtd_minima"]),
+            "qtd_reservada": int(r["qtd_reservada"]),
+            "qtd_minima": int(r["qtd_minima"]),
         }
         for _, r in df_saldo_inicial.iterrows()
     }
@@ -164,8 +165,8 @@ def run_backfill(
 
         for (id_prod, id_loja), s in saldo_map.items():
             qtd_mov = movs_index.get((id_prod, id_loja, current_date), 0.0)
-            saida   = abs(qtd_mov) if qtd_mov < 0 else 0.0
-            entrada = qtd_mov      if qtd_mov > 0 else 0.0
+            saida = abs(qtd_mov) if qtd_mov < 0 else 0.0
+            entrada = qtd_mov if qtd_mov > 0 else 0.0
 
             # Reabastecimento: automático quando critico, aleatório (~8%) no resto
             restocking = 0
@@ -179,22 +180,23 @@ def run_backfill(
             nova_qtd = max(0, estoque_pos_saida + restocking)
             s["qtd_disponivel"] = nova_qtd  # atualiza para o próximo dia
 
-            all_snapshot_rows.append({
-                "id_saldo":             s["id_saldo"],
-                "id_produto":           id_prod,
-                "id_loja":              id_loja,
-                "qtd_disponivel":       nova_qtd,
-                "qtd_reservada":        s["qtd_reservada"],
-                "qtd_minima":           s["qtd_minima"],
-                "dt_ultima_atualizacao": current_date,
-                "updated_at":           ingested_at,
-            })
+            all_snapshot_rows.append(
+                {
+                    "id_saldo": s["id_saldo"],
+                    "id_produto": id_prod,
+                    "id_loja": id_loja,
+                    "qtd_disponivel": nova_qtd,
+                    "qtd_reservada": s["qtd_reservada"],
+                    "qtd_minima": s["qtd_minima"],
+                    "dt_ultima_atualizacao": current_date,
+                    "updated_at": ingested_at,
+                }
+            )
 
         days_count += 1
         if days_count % 30 == 0 or current_date == end_date:
             log.info(
-                f"  Processado até {current_date} "
-                f"({days_count} dias, {len(all_snapshot_rows):,} linhas acumuladas)"
+                f"  Processado até {current_date} ({days_count} dias, {len(all_snapshot_rows):,} linhas acumuladas)"
             )
 
         current_date += timedelta(days=1)
@@ -214,10 +216,7 @@ def run_backfill(
     table_cfg = TABLES_BY_NAME["estoque.saldo_estoque"]
     parquet_path = write_parquet_atomic(df_out, table_cfg, ingested_at)
 
-    log.info(
-        f"✅ Backfill concluído: {days_count} dias | "
-        f"{len(all_snapshot_rows):,} linhas → {parquet_path}"
-    )
+    log.info(f"✅ Backfill concluído: {days_count} dias | {len(all_snapshot_rows):,} linhas → {parquet_path}")
     log.info("")
     log.info("Próximo passo — reconstruir staging e fato:")
     log.info("  cd transformation/dbt_project")
@@ -227,9 +226,7 @@ def run_backfill(
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(
-        description="Backfill de snapshots diários de saldo_estoque no Bronze Parquet."
-    )
+    p = argparse.ArgumentParser(description="Backfill de snapshots diários de saldo_estoque no Bronze Parquet.")
     p.add_argument(
         "--start",
         default="2025-07-22",
@@ -237,7 +234,7 @@ def parse_args() -> argparse.Namespace:
     )
     p.add_argument(
         "--end",
-        default=date.today().isoformat(),
+        default=date.today().isoformat(),  # noqa: DTZ011
         help="Data final do backfill (padrão: hoje)",
     )
     p.add_argument(
@@ -251,7 +248,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     start = date.fromisoformat(args.start)
-    end   = date.fromisoformat(args.end)
+    end = date.fromisoformat(args.end)
 
     if start > end:
         log.error(f"--start ({start}) > --end ({end}). Inverter as datas.")

@@ -5,13 +5,6 @@
     )
 }}
 
-/*
-  Modelo intermediário de clientes:
-  - Elimina duplicatas pelo CPF (regra: mesmo CPF = mesmo cliente)
-  - Calcula métricas RFM para segmentação
-  - Atualiza nível de fidelidade com base em LTV e frequência real de compras
-*/
-
 WITH clientes AS (
     SELECT * FROM {{ ref('stg_clientes__clientes') }}
 ),
@@ -20,8 +13,8 @@ pedidos_por_cliente AS (
         id_cliente,
         COUNT(*)                                              AS qtd_pedidos,
         SUM(valor_liquido)                                    AS ltv,
-        MAX(CAST(dt_pedido AS DATE))                         AS ultima_compra,
-        MIN(CAST(dt_pedido AS DATE))                         AS primeira_compra
+        MAX(dt_pedido::DATE)                                  AS ultima_compra,
+        MIN(dt_pedido::DATE)                                  AS primeira_compra
     FROM {{ ref('stg_vendas__pedidos') }}
     WHERE status NOT IN ('cancelado')
     GROUP BY id_cliente
@@ -66,11 +59,11 @@ SELECT
     -- Recência em dias a partir da data máxima do dataset
     CASE
         WHEN pc.ultima_compra IS NOT NULL
-        THEN (DATE '{{ var("end_date") }}' - pc.ultima_compra)::INTEGER
+        THEN datediff('day', pc.ultima_compra, DATE '{{ var("end_date") }}')
         ELSE NULL
     END                              AS recencia_dias,
     -- Scores RFM
-    {{ rfm_recency_score("CASE WHEN pc.ultima_compra IS NOT NULL THEN (DATE '" ~ var("end_date") ~ "' - pc.ultima_compra)::INTEGER ELSE 999 END") }}
+    {{ rfm_recency_score("CASE WHEN pc.ultima_compra IS NOT NULL THEN datediff('day', pc.ultima_compra, DATE '" ~ var("end_date") ~ "') ELSE 999 END") }}
                                      AS score_recencia,
     {{ rfm_frequencia_score('COALESCE(pc.qtd_pedidos, 0)') }}
                                      AS score_frequencia,

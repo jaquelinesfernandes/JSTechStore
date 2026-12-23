@@ -1,7 +1,6 @@
 {{
     config(
-        unique_key='sk_venda',
-        post_hook="ANALYZE {{ this }}"
+        unique_key='sk_venda'
     )
 }}
 

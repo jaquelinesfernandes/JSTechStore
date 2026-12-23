@@ -217,6 +217,11 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# ─── GCP — Credenciais (NUNCA commitar) ──────────────────────────
+gcp-keyfile.json
+*-keyfile.json
+*.service-account.json
+
 # ─── JSTechStore — Dados locais ───────────────────────────────────
 # Parquet Bronze e Silver (grandes demais para o Git)
 data/bronze/**

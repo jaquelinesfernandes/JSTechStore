@@ -7,14 +7,18 @@ table fato_venda
 			    fato_venda[preco_unitario] * fato_venda[qtd_vendida]
 			) 
 			```
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		displayFolder: Medidas_Venda
 		lineageTag: 2a6b8721-f9b2-47d7-b12b-6c9af6eae932
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
-	measure 'Receita Liquida' = SUM(fato_venda[valor_liquido_item])
+	measure 'Receita Liquida' =
+			CALCULATE(
+			    SUM(fato_venda[valor_liquido_item]),
+			    fato_venda[fl_cancelado] = FALSE()
+			)
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		displayFolder: Medidas_Venda
 		lineageTag: 2de6fb6f-2f53-4100-a549-ab1159a912c1
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'Ticket Medio' =
 			
@@ -22,68 +26,66 @@ table fato_venda
 			    [Receita Liquida],
 			    DISTINCTCOUNT(fato_venda[id_pedido_dg])
 			)
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		displayFolder: Medidas_Venda
 		lineageTag: f77db2d8-2a82-4e73-9c5a-6e0da5dc3128
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'Unidades Vendidas' = SUM(fato_venda[qtd_vendida])
 		formatString: 0
+		displayFolder: Medidas_Venda
 		lineageTag: 9f50cc90-f5d2-4978-970b-8f2aed6ab4d4
 
 	measure 'Taxa Desconto' =
-
+			
 			DIVIDE(
 			    SUM(fato_venda[desconto_item]),
 			    SUMX(fato_venda, fato_venda[preco_unitario] * fato_venda[qtd_vendida])
 			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Medidas_Venda
 		lineageTag: 05e795c3-2599-4442-bcbe-7f7f3e6362a5
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
 	measure 'Margem Bruta Valor' = SUM(fato_venda[margem_bruta_item])
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		displayFolder: Medidas_Venda
 		lineageTag: b3c4d5e6-f7a8-4901-bcde-fa2345678001
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
-	measure 'Margem Bruta %' =
-			DIVIDE([Margem Bruta Valor], [Receita Liquida])
+	measure 'Margem Bruta %' = DIVIDE([Margem Bruta Valor], [Receita Liquida])
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Medidas_Venda
 		lineageTag: b3c4d5e6-f7a8-4901-bcde-fa2345678002
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'Mix Canal %' =
 			DIVIDE(
 			    [Receita Liquida],
 			    CALCULATE([Receita Liquida], ALL(fato_venda[canal_venda]))
 			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Medidas_Venda
 		lineageTag: b3c4d5e6-f7a8-4901-bcde-fa2345678003
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
-	measure 'Receita YoY' =
-			CALCULATE([Receita Liquida], SAMEPERIODLASTYEAR(dim_tempo[data_full]))
+	measure 'Receita YoY' = CALCULATE([Receita Liquida], SAMEPERIODLASTYEAR(dim_tempo[data_full]))
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		displayFolder: Medidas_Venda
 		lineageTag: b3c4d5e6-f7a8-4901-bcde-fa2345678004
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
-	measure 'Receita MoM' =
-			CALCULATE([Receita Liquida], DATEADD(dim_tempo[data_full], -1, MONTH))
+	measure 'Receita MoM' = CALCULATE([Receita Liquida], DATEADD(dim_tempo[data_full], -1, MONTH))
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		displayFolder: Medidas_Venda
 		lineageTag: b3c4d5e6-f7a8-4901-bcde-fa2345678005
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'Crescimento YoY %' =
 			DIVIDE(
 			    [Receita Liquida] - [Receita YoY],
 			    [Receita YoY]
 			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Medidas_Venda
 		lineageTag: b3c4d5e6-f7a8-4901-bcde-fa2345678006
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
-	measure 'Rank Loja Receita' =
-			RANKX(ALL(dim_loja[nome_loja]), [Receita Liquida],, DESC, DENSE)
+	measure 'Rank Loja Receita' = RANKX(ALL(dim_loja[nome_loja]), [Receita Liquida],, DESC, DENSE)
 		formatString: 0
+		displayFolder: Medidas_Venda
 		lineageTag: b3c4d5e6-f7a8-4901-bcde-fa2345678007
 
 	measure 'Taxa Devolucao' =
@@ -91,13 +93,13 @@ table fato_venda
 			    CALCULATE(DISTINCTCOUNT(fato_venda[id_pedido_dg]), fato_venda[fl_devolvido] = TRUE()),
 			    DISTINCTCOUNT(fato_venda[id_pedido_dg])
 			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Medidas_Venda
 		lineageTag: b3c4d5e6-f7a8-4901-bcde-fa2345678008
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
-	measure 'Pedidos Unicos' =
-			DISTINCTCOUNT(fato_venda[id_pedido_dg])
+	measure 'Pedidos Unicos' = DISTINCTCOUNT(fato_venda[id_pedido_dg])
 		formatString: 0
+		displayFolder: Medidas_Venda
 		lineageTag: b3c4d5e6-f7a8-4901-bcde-fa2345678009
 
 	column sk_venda

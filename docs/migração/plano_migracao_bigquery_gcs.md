@@ -159,6 +159,7 @@ A varredura do repositório identificou **409 ocorrências** de sintaxe DuckDB-e
   import io
   from google.cloud import storage
 
+
   def write_parquet_to_gcs(df: pd.DataFrame, table: TableConfig, ingested_at: datetime) -> str:
       """Grava DataFrame como Parquet diretamente no GCS. Retorna gs:// URI."""
       client = storage.Client()
@@ -171,9 +172,9 @@ A varredura do repositório identificou **409 ocorrências** de sintaxe DuckDB-e
           f"batch_{ingested_at.strftime('%H%M%S')}.parquet"
       )
 
-      df["_source_schema"]   = table.schema
-      df["_source_table"]    = table.table
-      df["_ingested_at"]     = ingested_at.isoformat()
+      df["_source_schema"] = table.schema
+      df["_source_table"] = table.table
+      df["_ingested_at"] = ingested_at.isoformat()
       df["_row_count_batch"] = len(df)
 
       buffer = io.BytesIO()
@@ -618,11 +619,13 @@ MAX(dt_pedido_data) - INTERVAL '3 days'  →  DATE_SUB(MAX(dt_pedido_data), INTE
   ```python
   # ANTES
   import duckdb
+
   con = duckdb.connect(os.environ["DUCKDB_PATH"], read_only=True)
   result = con.execute("SELECT COUNT(*) FROM fato_venda").fetchone()
 
   # DEPOIS
   from google.cloud import bigquery
+
   client = bigquery.Client(project=os.environ["GCP_PROJECT_ID"])
   query = "SELECT COUNT(*) FROM `jstechstore_gold.fato_venda`"
   result = client.query(query).result()

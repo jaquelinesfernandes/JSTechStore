@@ -39,7 +39,7 @@ table fato_financeiro
 		dataType: int64
 		formatString: 0
 		lineageTag: 66439eef-2250-460b-9b78-4c7084eff120
-		summarizeBy: none
+		summarizeBy: sum
 		sourceColumn: id_pedido_dg
 
 		annotation SummarizationSetBy = Automatic

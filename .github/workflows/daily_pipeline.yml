@@ -16,10 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     env:
-      DUCKDB_PATH: ${{ github.workspace }}/data/gold/jstechstore.duckdb
+      GCP_PROJECT: ${{ secrets.GCP_PROJECT }}
+      GCS_BUCKET: ${{ secrets.GCS_BUCKET }}
+      BQ_LOCATION: southamerica-east1
+      GOOGLE_APPLICATION_CREDENTIALS: ${{ github.workspace }}/gcp-keyfile.json
       BRONZE_PATH: ${{ github.workspace }}/data/bronze
-      SILVER_PATH: ${{ github.workspace }}/data/silver
-      GOLD_BACKUP_DIR: ${{ github.workspace }}/data/backups/gold
 
     steps:
       # ─────────────────────────────────────────────
@@ -37,28 +38,17 @@ jobs:
       - name: Instalar dependências
         run: pip install -r requirements.txt
 
+      - name: Autenticar no Google Cloud
+        run: |
+          echo '${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}' > gcp-keyfile.json
+          gcloud auth activate-service-account --key-file=gcp-keyfile.json
+          gcloud config set project ${{ secrets.GCP_PROJECT }}
+
       - name: Instalar pacote ingestion (editable)
         # Registra o pacote `ingestion` em site-packages via editable install.
         # Resolve ModuleNotFoundError independente de sys.path ou PYTHONPATH.
         run: pip install -e . --no-deps --quiet
 
-      - name: Restaurar Bronze Parquet do cache
-        uses: actions/cache@v4
-        with:
-          path: data/bronze
-          key: bronze-${{ github.run_id }}
-          restore-keys: |
-            bronze-
-
-      - name: Restaurar watermarks do cache
-        uses: actions/cache@v4
-        with:
-          path: data/bronze/.watermarks
-          key: watermarks-${{ github.run_id }}
-          restore-keys: |
-            watermarks-
-
-      # Garante que os diretórios base existam mesmo em caso de cache miss total
       - name: "0 · Garantir diretórios Bronze e watermarks"
         run: mkdir -p data/bronze data/bronze/.watermarks
 
@@ -127,9 +117,6 @@ jobs:
       # ─────────────────────────────────────────────
       # Step 3 — dbt transformações incrementais
       # ─────────────────────────────────────────────
-      - name: "3 · Criar diretórios data/gold e data/silver"
-        run: mkdir -p data/gold data/silver data/backups/gold
-
       - name: "3 · dbt deps"
         run: dbt deps --project-dir transformation/dbt_project --profiles-dir transformation/dbt_project
 
@@ -184,23 +171,6 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
-      # ─────────────────────────────────────────────
-      # Step 7 — Backup Gold (apenas após todos os gates passarem)
-      # ─────────────────────────────────────────────
-      - name: "7 · Backup Gold (compressão + rotação local)"
-        run: |
-          python scripts/backup_gold.py --keep-days 7 | tee /tmp/backup_output.txt
-          BACKUP_FILE=$(grep "^BACKUP_FILE=" /tmp/backup_output.txt | cut -d= -f2)
-          echo "BACKUP_FILE=${BACKUP_FILE}" >> $GITHUB_ENV
-
-      - name: "7 · Upload backup como GitHub Actions Artifact (retenção 30 dias)"
-        uses: actions/upload-artifact@v4
-        with:
-          name: gold-backup-${{ github.run_id }}-${{ github.run_attempt }}
-          path: data/backups/gold/jstechstore_*.duckdb.gz
-          retention-days: 30
-          if-no-files-found: error
-
       - name: "7 · Resumo do pipeline no Actions Summary"
         run: |
           echo "## Pipeline Diário — ${{ github.run_id }}" >> $GITHUB_STEP_SUMMARY
@@ -208,31 +178,11 @@ jobs:
           echo "| Step | Status |" >> $GITHUB_STEP_SUMMARY
           echo "|------|--------|" >> $GITHUB_STEP_SUMMARY
           echo "| 1 · Geração diária | ✅ |" >> $GITHUB_STEP_SUMMARY
-          echo "| 2 · Ingestão Bronze | ✅ |" >> $GITHUB_STEP_SUMMARY
-          echo "| 3 · dbt run | ✅ |" >> $GITHUB_STEP_SUMMARY
+          echo "| 2 · Ingestão Bronze → GCS | ✅ |" >> $GITHUB_STEP_SUMMARY
+          echo "| 3 · dbt run → BigQuery | ✅ |" >> $GITHUB_STEP_SUMMARY
           echo "| 4 · dbt test | ✅ |" >> $GITHUB_STEP_SUMMARY
           echo "| 5 · Frescor Bronze+Gold | ✅ |" >> $GITHUB_STEP_SUMMARY
           echo "| 6 · Reconciliação Gold vs. Bronze | ✅ |" >> $GITHUB_STEP_SUMMARY
-          echo "| 7 · Backup Gold | ✅ \`${{ env.BACKUP_FILE }}\` |" >> $GITHUB_STEP_SUMMARY
-
-      # ─────────────────────────────────────────────
-      # Step 8 — Exportar Gold → Parquet para Power BI
-      # Gera 16 arquivos Parquet em data/gold_export/
-      # Power BI Desktop lê esses arquivos diretamente (sem ODBC, sem lock)
-      # ─────────────────────────────────────────────
-      - name: "8 · Exportar Gold → Parquet (Power BI)"
-        env:
-          DUCKDB_PATH: ${{ github.workspace }}/data/gold/jstechstore.duckdb
-          GOLD_EXPORT_PATH: ${{ github.workspace }}/data/gold_export
-        run: python scripts/export_gold_parquet.py
-
-      - name: "8 · Upload Parquet Gold como Artifact"
-        uses: actions/upload-artifact@v4
-        with:
-          name: gold-parquet-${{ github.run_id }}
-          path: data/gold_export/*.parquet
-          retention-days: 7
-          if-no-files-found: error
 
       # ─────────────────────────────────────────────
       # Notificação em caso de falha (qualquer step)

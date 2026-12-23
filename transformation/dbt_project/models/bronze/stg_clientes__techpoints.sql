@@ -1,4 +1,4 @@
-{{ config(unique_key='id_techpoints') }}
+{{ config(unique_key='id_cliente') }}
 
 WITH source AS (
     SELECT *
@@ -12,7 +12,7 @@ WITH source AS (
 ),
 deduplicado AS (
     SELECT *,
-        ROW_NUMBER() OVER (PARTITION BY id_techpoints ORDER BY updated_at DESC) AS rn
+        ROW_NUMBER() OVER (PARTITION BY id_cliente ORDER BY updated_at DESC) AS rn
     FROM source
 )
 SELECT

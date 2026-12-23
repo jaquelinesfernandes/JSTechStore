@@ -2015,31 +2015,38 @@ def gen_saldo_estoque_inicial(
 
 
 def gen_orcamentos(conn, loja_ids: dict[str, int], start_date: date, end_date: date) -> None:
-    """Gera orçamentos mensais por loja × canal para o período."""
+    """Gera orçamentos mensais por loja × canal para o período.
+
+    Lojas físicas recebem apenas canal loja_fisica.
+    Loja ECOM recebe apenas canais online (site_proprio e marketplaces).
+    Ranges calibrados ao volume sintético gerado (~R$58M/mês total).
+    """
     now = datetime.now(timezone.utc)
-    lojas_fisicas = [v for k, v in loja_ids.items() if k not in ("CD01",)]
-    canais_orc = [
-        "loja_fisica",
-        "site_proprio",
-        "marketplace_ml",
-        "marketplace_amazon",
-        "marketplace_shopee",
-    ]
+    ecom_id = loja_ids.get("ECOM")
+    todas_lojas = [v for k, v in loja_ids.items() if k not in ("CD01",)]
+
+    # Ranges (low, high) por canal — calibrados ao mix real de receita
+    METAS_CANAL = {
+        "loja_fisica": (1_000_000, 2_200_000),  # por loja física/mês
+        "site_proprio": (10_000_000, 18_000_000),  # ECOM/mês
+        "marketplace_ml": (7_000_000, 13_000_000),  # ECOM/mês
+        "marketplace_amazon": (5_000_000, 9_500_000),  # ECOM/mês
+        "marketplace_shopee": (3_000_000, 6_500_000),  # ECOM/mês
+    }
+
     rows = []
     cur_month = date(start_date.year, start_date.month, 1)
     end_month = date(end_date.year, end_date.month, 1)
     while cur_month <= end_month:
-        for id_loja in lojas_fisicas:
-            for canal in canais_orc:
-                # e-commerce canais apenas para loja ECOM
-                if (
-                    canal != "loja_fisica"
-                    and id_loja != loja_ids.get("ECOM")
-                    and canal == "site_proprio"
-                    and id_loja in [loja_ids.get("ECOM")]
-                ):
-                    pass
-                meta_receita = round2(random.uniform(80000, 350000))
+        for id_loja in todas_lojas:
+            is_ecom = id_loja == ecom_id
+            for canal, (low, high) in METAS_CANAL.items():
+                # loja física só tem canal loja_fisica; ECOM só tem canais online
+                if canal == "loja_fisica" and is_ecom:
+                    continue
+                if canal != "loja_fisica" and not is_ecom:
+                    continue
+                meta_receita = round2(random.uniform(low, high))
                 rows.append(
                     {
                         "id_loja": id_loja,
@@ -2048,7 +2055,7 @@ def gen_orcamentos(conn, loja_ids: dict[str, int], start_date: date, end_date: d
                         "mes": cur_month.month,
                         "valor_meta_receita": meta_receita,
                         "valor_meta_margem": round2(meta_receita * random.uniform(0.20, 0.30)),
-                        "qtd_meta_pedidos": random.randint(200, 1500),
+                        "qtd_meta_pedidos": random.randint(500, 3000),
                         "updated_at": now,
                     }
                 )

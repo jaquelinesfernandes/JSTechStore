@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.12.0/schema.json",
-  "name": "b68467029c4b02770ec9",
+  "name": "40d77ac17690b0a6e4a0",
   "position": {
-    "x": 994.04255319148945,
-    "y": 0,
-    "z": 4,
-    "height": 204,
-    "width": 251,
-    "tabOrder": 4
+    "x": 1066.1599366587491,
+    "y": 78.036421219319081,
+    "z": 5000,
+    "height": 117.56136183689628,
+    "width": 193.57086302454474,
+    "tabOrder": 5000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -20,14 +20,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "fato_venda"
+                      "Entity": "fato_orcamento"
                     }
                   },
-                  "Property": "Taxa Desconto"
+                  "Property": "Atingimento Meta %"
                 }
               },
-              "queryRef": "fato_venda.Taxa Desconto",
-              "nativeQueryRef": "Taxa Desconto",
+              "queryRef": "fato_orcamento.Atingimento Meta %",
+              "nativeQueryRef": "Atingimento Meta %",
               "format": "0.00%;-0.00%;0.00%"
             }
           ]
@@ -40,10 +40,10 @@
               "Measure": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "fato_venda"
+                    "Entity": "fato_orcamento"
                   }
                 },
-                "Property": "Taxa Desconto"
+                "Property": "Atingimento Meta %"
               }
             },
             "direction": "Descending"
@@ -52,6 +52,24 @@
         "isDefaultSort": true
       }
     },
+    "objects": {
+      "label": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ]
+    },
     "visualContainerObjects": {
       "title": [
         {
@@ -59,7 +77,21 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Atingimento Meta %'"
+                }
+              }
+            },
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'center'"
                 }
               }
             }
@@ -72,15 +104,15 @@
   "filterConfig": {
     "filters": [
       {
-        "name": "986db354005ebb8c9640",
+        "name": "f8227f863501b45bbee3",
         "field": {
           "Measure": {
             "Expression": {
               "SourceRef": {
-                "Entity": "fato_venda"
+                "Entity": "fato_orcamento"
               }
             },
-            "Property": "Taxa Desconto"
+            "Property": "Atingimento Meta %"
           }
         },
         "type": "Advanced"

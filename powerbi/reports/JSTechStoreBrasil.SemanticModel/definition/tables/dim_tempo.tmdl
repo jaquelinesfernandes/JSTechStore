@@ -21,8 +21,6 @@ table dim_tempo
 
 		annotation SummarizationSetBy = Automatic
 
-		annotation UnderlyingDateTimeDataType = Date
-
 	column ano
 		dataType: int64
 		formatString: 0

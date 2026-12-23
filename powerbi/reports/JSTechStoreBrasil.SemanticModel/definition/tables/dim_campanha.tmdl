@@ -45,6 +45,7 @@ table dim_campanha
 	column dt_inicio
 		dataType: dateTime
 		formatString: Long Date
+		displayFolder: Medidas_Campanha
 		lineageTag: 37773924-da79-4b7c-97e9-bc5db85157ad
 		summarizeBy: none
 		sourceColumn: dt_inicio
@@ -61,6 +62,7 @@ table dim_campanha
 	column dt_fim
 		dataType: dateTime
 		formatString: Long Date
+		displayFolder: Medidas_Campanha
 		lineageTag: 6035a4f6-7ddf-48ff-9cfd-3bdb6b20b3cb
 		summarizeBy: none
 		sourceColumn: dt_fim
@@ -122,6 +124,7 @@ table dim_campanha
 	column valid_from
 		dataType: dateTime
 		formatString: Long Date
+		displayFolder: Medidas_Campanha
 		lineageTag: b8834e52-646e-4de5-a3e1-77a6f4da4b12
 		summarizeBy: none
 		sourceColumn: valid_from
@@ -138,6 +141,7 @@ table dim_campanha
 	column valid_to
 		dataType: dateTime
 		formatString: Long Date
+		displayFolder: Medidas_Campanha
 		lineageTag: 2aac4ef5-abec-4bf5-9767-68d27a76f410
 		summarizeBy: none
 		sourceColumn: valid_to

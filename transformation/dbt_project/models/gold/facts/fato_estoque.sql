@@ -1,7 +1,6 @@
 {{
     config(
         unique_key='sk_estoque',
-        post_hook="ANALYZE {{ this }}"
     )
 }}
 
@@ -14,7 +13,7 @@ WITH saldo AS (
     SELECT * FROM {{ ref('stg_estoque__saldo_estoque') }}
     {% if is_incremental() %}
     WHERE _ingested_at > (
-        SELECT COALESCE(MAX(_ingested_at), '1970-01-01'::TIMESTAMPTZ) FROM {{ this }}
+        SELECT COALESCE(MAX(_ingested_at), CAST('1970-01-01' AS TIMESTAMP)) FROM {{ this }}
     )
     {% endif %}
 ),

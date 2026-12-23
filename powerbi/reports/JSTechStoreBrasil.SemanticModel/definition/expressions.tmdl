@@ -1,5 +1,5 @@
 /// Início do intervalo de refresh
-expression RangeStart = #datetime(2025, 7, 21, 0, 0, 0) meta [IsParameterQuery=true, Type="DateTime", IsParameterQueryRequired=true]
+expression RangeStart = #datetime(2021, 7, 21, 0, 0, 0) meta [IsParameterQuery=true, Type="DateTime", IsParameterQueryRequired=true]
 	lineageTag: cc8427d8-979d-440c-885e-414292969043
 
 	annotation PBI_NavigationStepName = Navigation

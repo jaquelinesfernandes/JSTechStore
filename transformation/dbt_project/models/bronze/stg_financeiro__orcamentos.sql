@@ -1,4 +1,4 @@
-{{ config(unique_key='id_orcamento') }}
+{{ config(unique_key=['id_loja', 'canal_venda', 'ano', 'mes']) }}
 
 WITH source AS (
     SELECT *
@@ -11,7 +11,13 @@ WITH source AS (
     {% endif %}
 ),
 deduplicado AS (
-    SELECT *, ROW_NUMBER() OVER (PARTITION BY id_orcamento ORDER BY updated_at DESC) AS rn
+    -- Deduplica pela chave de negócio: um orçamento por loja × canal × mês
+    -- Múltiplos batches de geração podem inserir metas diferentes para o mesmo período;
+    -- mantém a entrada mais recente (_ingested_at DESC).
+    SELECT *, ROW_NUMBER() OVER (
+        PARTITION BY id_loja, canal_venda, ano, mes
+        ORDER BY _ingested_at DESC, updated_at DESC
+    ) AS rn
     FROM source
 )
 SELECT

@@ -48,7 +48,7 @@ logging.basicConfig(
 
 DUCKDB_PATH = Path(os.getenv("DUCKDB_PATH", "data/gold/jstechstore.duckdb"))
 BRONZE_PATH = Path(os.getenv("BRONZE_PATH", "data/bronze"))
-DEFAULT_TOLERANCE = 0.001   # 0,1%
+DEFAULT_TOLERANCE = 0.001  # 0,1%
 LOG_DIR = Path("quality/reconciliation/logs")
 
 # Placeholder substituído em runtime pelo caminho Bronze real (POSIX).
@@ -59,11 +59,12 @@ _B = "{bronze_path}"
 # Dataclass de check
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 @dataclass
 class ReconciliationCheck:
     name: str
-    gold_query: str          # SQL contra gold_db (alias ATTACH)
-    bronze_query: str        # SQL com read_parquet(); {bronze_path} é substituído
+    gold_query: str  # SQL contra gold_db (alias ATTACH)
+    bronze_query: str  # SQL com read_parquet(); {bronze_path} é substituído
     metric_label: str
     tolerance: float = DEFAULT_TOLERANCE
 
@@ -73,7 +74,6 @@ class ReconciliationCheck:
 # ─────────────────────────────────────────────────────────────────────────────
 
 CHECKS: tuple[ReconciliationCheck, ...] = (
-
     # ── fato_venda ────────────────────────────────────────────────────────────
     # Janela incremental do dbt = últimos 3 dias, por isso verificamos frescor
     # via MAX(data) em vez de contagem acumulada.
@@ -103,7 +103,6 @@ CHECKS: tuple[ReconciliationCheck, ...] = (
         metric_label="data máxima de pedido (YYYYMMDD) — Gold deve ter dados de hoje",
         tolerance=0.0,
     ),
-
     # ── fato_estoque ──────────────────────────────────────────────────────────
     # Snapshot atual: compara Gold (sk_tempo=MAX) vs Bronze SOMENTE do batch
     # mais recente (_ingested_at=MAX). Bronze acumula batches históricos com
@@ -145,7 +144,6 @@ CHECKS: tuple[ReconciliationCheck, ...] = (
         metric_label="linhas fato_estoque (snapshot batch mais recente por produto × loja)",
         tolerance=0.0,
     ),
-
     # ── fato_entrega ──────────────────────────────────────────────────────────
     ReconciliationCheck(
         name="fato_entrega.count",
@@ -174,7 +172,6 @@ CHECKS: tuple[ReconciliationCheck, ...] = (
         metric_label="linhas fato_entrega (últimos 2 dias)",
         tolerance=0.0,
     ),
-
     # ── fato_financeiro ───────────────────────────────────────────────────────
     ReconciliationCheck(
         name="fato_financeiro.count",
@@ -203,7 +200,6 @@ CHECKS: tuple[ReconciliationCheck, ...] = (
         metric_label="linhas fato_financeiro (últimos 2 dias)",
         tolerance=0.0,
     ),
-
     ReconciliationCheck(
         name="fato_financeiro.valor",
         gold_query="""
@@ -230,7 +226,6 @@ CHECKS: tuple[ReconciliationCheck, ...] = (
         """,
         metric_label="soma valor lançamentos financeiros (últimos 2 dias, BRL)",
     ),
-
     # ── fato_cliente_interacao ────────────────────────────────────────────────
     ReconciliationCheck(
         name="fato_cliente_interacao.count_sessoes",
@@ -259,7 +254,6 @@ CHECKS: tuple[ReconciliationCheck, ...] = (
         metric_label="sessões em fato_cliente_interacao (últimos 2 dias)",
         tolerance=0.0,
     ),
-
     # ── fato_orcamento ────────────────────────────────────────────────────────
     # Tabela estática (metas por mês × loja × canal) — compara full table.
     ReconciliationCheck(
@@ -284,7 +278,6 @@ CHECKS: tuple[ReconciliationCheck, ...] = (
         metric_label="linhas fato_orcamento (full table)",
         tolerance=0.0,
     ),
-
     ReconciliationCheck(
         name="fato_orcamento.receita_meta",
         gold_query="SELECT ROUND(SUM(valor_meta_receita), 2) FROM gold_db.fato_orcamento",
@@ -313,6 +306,7 @@ CHECKS: tuple[ReconciliationCheck, ...] = (
 # Funções auxiliares
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 def deviation(gold_val: float | None, bronze_val: float | None) -> float:
     """Desvio relativo |gold − bronze| / |bronze|."""
     if bronze_val is None or bronze_val == 0:
@@ -337,9 +331,7 @@ def run_check(
     try:
         bronze_val = con.execute(bronze_q).fetchone()[0]
     except Exception as exc:
-        raise RuntimeError(
-            f"Bronze query falhou: {exc}\nSQL:\n{bronze_q}"
-        ) from exc
+        raise RuntimeError(f"Bronze query falhou: {exc}\nSQL:\n{bronze_q}") from exc
 
     dev = deviation(
         float(gold_val) if gold_val is not None else None,
@@ -373,10 +365,9 @@ def run_check(
 # CLI
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(
-        description="Reconciliação Gold vs. Bronze Parquet para todas as tabelas fato"
-    )
+    p = argparse.ArgumentParser(description="Reconciliação Gold vs. Bronze Parquet para todas as tabelas fato")
     p.add_argument(
         "--table",
         help="Filtrar por prefixo de check (ex: fato_venda, fato_entrega)",
@@ -398,6 +389,7 @@ def parse_args() -> argparse.Namespace:
 # ─────────────────────────────────────────────────────────────────────────────
 # Main
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 def main() -> int:
     args = parse_args()
@@ -448,7 +440,7 @@ def main() -> int:
     con = duckdb.connect()
     try:
         con.execute(f"ATTACH '{DUCKDB_PATH.as_posix()}' AS gold_db (READ_ONLY)")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         log.error("Não foi possível abrir Gold DuckDB: %s", exc)
         con.close()
         return 1
@@ -462,11 +454,13 @@ def main() -> int:
                 results.append(result)
             except Exception as exc:
                 log.exception("[%s] Erro ao executar check: %s", check.name, exc)
-                results.append({
-                    "check": check.name,
-                    "passed": False,
-                    "error": str(exc),
-                })
+                results.append(
+                    {
+                        "check": check.name,
+                        "passed": False,
+                        "error": str(exc),
+                    }
+                )
     finally:
         con.close()
 
@@ -482,10 +476,7 @@ def main() -> int:
         "results": results,
     }
 
-    output_path = (
-        args.output
-        or LOG_DIR / f"reconciliation_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}.json"
-    )
+    output_path = args.output or LOG_DIR / f"reconciliation_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
         json.dumps(report, indent=2, ensure_ascii=False, default=str),

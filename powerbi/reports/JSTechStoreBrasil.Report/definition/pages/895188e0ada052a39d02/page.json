@@ -4,5 +4,11 @@
   "displayName": "Page 1 - Comercial",
   "displayOption": "FitToPage",
   "height": 720,
-  "width": 1280
+  "width": 1280,
+  "pageBinding": {
+    "name": "0e057c22524b2b006d37",
+    "type": "Default",
+    "parameters": [],
+    "referenceScope": "CrossReport"
+  }
 }

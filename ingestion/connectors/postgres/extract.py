@@ -38,6 +38,8 @@ from psycopg2.extras import RealDictCursor
 
 load_dotenv()
 
+GCS_BUCKET = os.getenv("GCS_BUCKET")  # ex: jstechstore-bronze — None desativa upload
+
 from ingestion.connectors.postgres.config import (  # noqa: E402
     TABLES,
     TABLES_BY_NAME,
@@ -99,6 +101,32 @@ def touch_watermark(table: TableConfig) -> None:
     tmp = path.with_suffix(f".tmp_{uuid4().hex}.json")
     tmp.write_text(json.dumps(existing, indent=2), encoding="utf-8")
     tmp.replace(path)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# GCS helpers
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def upload_to_gcs(local_path: Path, table: TableConfig, ingested_at: datetime) -> None:
+    if not GCS_BUCKET:
+        return
+    try:
+        from google.cloud import storage  # import lazy — só quando GCS_BUCKET está definido
+
+        client = storage.Client()
+        bucket = client.bucket(GCS_BUCKET)
+        blob_name = (
+            f"{table.schema}/{table.table}"
+            f"/year={ingested_at.year}"
+            f"/month={ingested_at.month:02d}"
+            f"/day={ingested_at.day:02d}"
+            f"/{local_path.name}"
+        )
+        bucket.blob(blob_name).upload_from_filename(str(local_path))
+        log.info(f"[{table.full_name}] GCS upload → gs://{GCS_BUCKET}/{blob_name}")
+    except Exception as exc:  # noqa: BLE001
+        log.warning(f"[{table.full_name}] GCS upload falhou (pipeline continua): {exc}")
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -202,6 +230,7 @@ def process_table(
         return {"table": table.full_name, "rows_extracted": 0, "status": "skip"}
 
     final_path = write_parquet_atomic(df, table, ingested_at)
+    upload_to_gcs(final_path, table, ingested_at)
 
     # Watermark atualizado SOMENTE após escrita bem-sucedida
     new_watermark = df[table.watermark_col].max()
