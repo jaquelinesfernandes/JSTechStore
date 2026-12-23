@@ -42,9 +42,6 @@ ref table LocalDateTable_ca85685d-db42-477d-ae5c-50b30ce65c4f
 ref table LocalDateTable_536b0274-1862-4eb6-ae22-1040ed7a01de
 ref table LocalDateTable_b497422d-8e52-4e51-9586-593b636d5fb8
 ref table fato_cliente_interacao
-ref table LocalDateTable_6cf40733-a826-4c04-93a1-ea6e2f4d1a27
-ref table LocalDateTable_c507f314-09a7-4958-ab46-3732f0652340
-ref table LocalDateTable_35b9ba44-c138-45b3-b2fa-ba7d53b993ea
 ref table fato_entrega
 ref table LocalDateTable_a4455435-6e49-4cff-bfeb-ade3518aefd8
 ref table LocalDateTable_d6fafd4e-26cd-49fe-b3dc-a0c23f9bec8f

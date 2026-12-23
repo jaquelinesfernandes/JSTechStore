@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.12.0/schema.json",
   "name": "6d82f7d3474596a0e2e7",
   "position": {
-    "x": 501.88449848024317,
-    "y": 0,
-    "z": 2,
-    "height": 204.25531914893617,
-    "width": 250.94224924012158,
-    "tabOrder": 2
+    "x": 544.228028503563,
+    "y": 81.076801266825015,
+    "z": 1000,
+    "height": 114.52098178939035,
+    "width": 191.54394299287412,
+    "tabOrder": 1000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "fato_venda.Ticket Medio",
-              "nativeQueryRef": "Ticket Medio"
+              "nativeQueryRef": "Ticket Medio",
+              "format": "\"R$\" #,0.00;-\"R$\" #,0.00;\"R$\" #,0.00"
             }
           ]
         }
@@ -51,12 +52,59 @@
         "isDefaultSort": true
       }
     },
+    "objects": {
+      "label": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Ticket Médio'"
+                }
+              }
+            },
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'center'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     "drillFilterOtherVisuals": true
   },
   "filterConfig": {
     "filters": [
       {
-        "name": "bb6eff9bb6a25ee17120",
+        "name": "0da28f620560290b014e",
         "field": {
           "Measure": {
             "Expression": {

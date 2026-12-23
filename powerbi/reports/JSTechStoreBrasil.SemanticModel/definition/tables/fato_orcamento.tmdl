@@ -6,39 +6,37 @@ table fato_orcamento
 			    SUM(fato_orcamento[receita_realizada]),
 			    SUM(fato_orcamento[valor_meta_receita])
 			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Medidas_Orcamento
 		lineageTag: c4d5e6f7-a8b9-4012-cdef-ab3456789001
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
-	measure 'Meta Receita Total' =
-			SUM(fato_orcamento[valor_meta_receita])
+	measure 'Meta Receita Total' = SUM(fato_orcamento[valor_meta_receita])
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		displayFolder: Medidas_Orcamento
 		lineageTag: c4d5e6f7-a8b9-4012-cdef-ab3456789002
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
-	measure 'Receita Realizada Total' =
-			SUM(fato_orcamento[receita_realizada])
+	measure 'Receita Realizada Total' = SUM(fato_orcamento[receita_realizada])
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		displayFolder: Medidas_Orcamento
 		lineageTag: c4d5e6f7-a8b9-4012-cdef-ab3456789003
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'Atingimento Meta Margem %' =
 			DIVIDE(
 			    SUM(fato_orcamento[margem_realizada]),
 			    SUM(fato_orcamento[valor_meta_margem])
 			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Medidas_Orcamento
 		lineageTag: c4d5e6f7-a8b9-4012-cdef-ab3456789004
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'Atingimento Meta Pedidos %' =
 			DIVIDE(
 			    SUM(fato_orcamento[qtd_pedidos_realizados]),
 			    SUM(fato_orcamento[qtd_meta_pedidos])
 			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Medidas_Orcamento
 		lineageTag: c4d5e6f7-a8b9-4012-cdef-ab3456789005
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	column sk_orcamento
 		dataType: string

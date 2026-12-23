@@ -83,21 +83,6 @@ relationship 2ac37356-de04-4cf2-b058-abb101e7f075
 	fromColumn: dim_vendedor.valid_to
 	toColumn: LocalDateTable_b497422d-8e52-4e51-9586-593b636d5fb8.Date
 
-relationship d2a65918-c8d0-4672-8334-8d5ac12bb39e
-	joinOnDateBehavior: datePartOnly
-	fromColumn: fato_cliente_interacao.dt_inicio
-	toColumn: LocalDateTable_6cf40733-a826-4c04-93a1-ea6e2f4d1a27.Date
-
-relationship 01191d9f-6056-4ab2-9148-abd25e490420
-	joinOnDateBehavior: datePartOnly
-	fromColumn: fato_cliente_interacao.dt_fim
-	toColumn: LocalDateTable_c507f314-09a7-4958-ab46-3732f0652340.Date
-
-relationship 888e1d6c-d018-4435-8017-3d6ca6cd4ebf
-	joinOnDateBehavior: datePartOnly
-	fromColumn: fato_cliente_interacao.dt_sessao
-	toColumn: LocalDateTable_35b9ba44-c138-45b3-b2fa-ba7d53b993ea.Date
-
 relationship eb16423a-535b-49c7-9eaf-9a3e4d663400
 	joinOnDateBehavior: datePartOnly
 	fromColumn: fato_entrega.dt_postagem
@@ -205,10 +190,6 @@ relationship AutoDetected_5deb974e-5dca-4761-91b5-e7e3511bb8cc
 	fromColumn: fato_orcamento.sk_loja
 	toColumn: dim_loja.sk_loja
 
-relationship AutoDetected_81ca9180-582b-413d-a31c-2a69ef3037bf
-	fromColumn: dim_vendedor.nome_loja
-	toColumn: dim_loja.nome_loja
-
 relationship AutoDetected_b8f4826c-fc06-4366-9fe3-91f54e1e405e
 	fromColumn: fato_entrega.sk_modalidade_entrega
 	toColumn: dim_modalidade_entrega.sk_modalidade_entrega
@@ -241,10 +222,6 @@ relationship AutoDetected_82404664-4605-429f-81b6-921d43d5864a
 	fromColumn: fato_entrega.sk_transportadora
 	toColumn: dim_transportadora.sk_transportadora
 
-relationship AutoDetected_193bfe94-b977-49b8-9a92-c65e17b9b776
-	fromColumn: fato_cliente_interacao.id_pedido_dg
-	toColumn: fato_financeiro.id_pedido_dg
-
 relationship AutoDetected_970a5845-e818-4dd0-92f8-50e53b8b005b
 	isActive: false
 	crossFilteringBehavior: bothDirections
@@ -256,4 +233,8 @@ relationship AutoDetected_4383c45c-84fe-4a7c-8fb7-4c28ca63618d
 	isActive: false
 	fromColumn: fato_venda.id_pedido_dg
 	toColumn: fato_financeiro.id_pedido_dg
+
+relationship AutoDetected_830c1ea5-3585-4d6f-b54b-8ed47e8e3280
+	fromColumn: dim_vendedor.nome_loja
+	toColumn: dim_loja.nome_loja
 

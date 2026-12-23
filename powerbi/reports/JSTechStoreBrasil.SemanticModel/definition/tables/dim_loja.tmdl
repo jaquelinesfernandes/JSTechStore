@@ -26,14 +26,6 @@ table dim_loja
 
 		annotation SummarizationSetBy = Automatic
 
-	column nome_loja
-		dataType: string
-		lineageTag: 8b038527-f152-44c8-b0d5-847a35e255e5
-		summarizeBy: none
-		sourceColumn: nome_loja
-
-		annotation SummarizationSetBy = Automatic
-
 	column tipo_loja
 		dataType: string
 		lineageTag: 192f3f17-c40f-4848-8db7-c7ee740924d6
@@ -175,14 +167,25 @@ table dim_loja
 
 		annotation SummarizationSetBy = Automatic
 
+	column nome_loja
+		dataType: string
+		lineageTag: 0377cbcd-b826-42ee-997b-445aa6ef6183
+		summarizeBy: none
+		sourceColumn: nome_loja
+
+		annotation SummarizationSetBy = Automatic
+
 	partition dim_loja = m
 		mode: import
 		source =
 				let
 				    FilePath = "Z:/Projetos_Engenharia_Analitycs/JSTechStore/data/gold_export/dim_loja.parquet",
-				    Source = Parquet.Document(File.Contents(FilePath))
+				    Source = Parquet.Document(File.Contents(FilePath)),
+				    #"Replaced Value" = Table.ReplaceValue(Source,"JSTechStore","",Replacer.ReplaceText,{"nome_loja"})
 				in
-				    Source
+				    #"Replaced Value"
 
 	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigation
 
