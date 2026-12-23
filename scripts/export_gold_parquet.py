@@ -56,9 +56,7 @@ def export_table(con: duckdb.DuckDBPyConnection, table: str, output_dir: Path) -
     output = output_dir / f"{table}.parquet"
     qualified = f"{GOLD_SCHEMA}.{table}"
 
-    con.execute(
-        f"COPY {qualified} TO '{output.as_posix()}' (FORMAT PARQUET, COMPRESSION SNAPPY)"
-    )
+    con.execute(f"COPY {qualified} TO '{output.as_posix()}' (FORMAT PARQUET, COMPRESSION SNAPPY)")
 
     count = con.execute(f"SELECT COUNT(*) FROM {qualified}").fetchone()[0]
     size_mb = output.stat().st_size / (1024 * 1024)

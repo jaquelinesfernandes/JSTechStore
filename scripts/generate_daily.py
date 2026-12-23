@@ -31,8 +31,8 @@ load_dotenv(Path(__file__).parent.parent / ".env")
 # (para o pacote ingestion.*) estejam no sys.path — necessário ao rodar o
 # script diretamente (python scripts/generate_daily.py) sem PYTHONPATH.
 _PROJECT_ROOT = Path(__file__).parent.parent
-sys.path.insert(0, str(_PROJECT_ROOT))                   # raiz → ingestion.*
-sys.path.insert(0, str(_PROJECT_ROOT / "scripts"))       # scripts/ → generate_data
+sys.path.insert(0, str(_PROJECT_ROOT))  # raiz → ingestion.*
+sys.path.insert(0, str(_PROJECT_ROOT / "scripts"))  # scripts/ → generate_data
 import pandas as pd  # noqa: E402
 from faker import Faker  # noqa: E402
 from generate_data import (  # noqa: E402
@@ -238,7 +238,8 @@ def _gen_saldo_estoque_snapshot(
 
     # Encontra todos os Parquets reais de saldo_estoque (exclui stubs)
     parquet_files = sorted(
-        f for f in _glob.glob(
+        f
+        for f in _glob.glob(
             str(_BRONZE_PATH / "estoque" / "saldo_estoque" / "**" / "*.parquet"),
             recursive=True,
         )
@@ -250,8 +251,11 @@ def _gen_saldo_estoque_snapshot(
 
     try:
         import duckdb as _duckdb
-        df_saldo = _duckdb.connect().execute(
-            f"""
+
+        df_saldo = (
+            _duckdb.connect()
+            .execute(
+                f"""
             SELECT id_saldo, id_produto, id_loja,
                    qtd_disponivel, qtd_reservada, qtd_minima
             FROM read_parquet({parquet_files!r}, union_by_name := true)
@@ -260,7 +264,9 @@ def _gen_saldo_estoque_snapshot(
                 ORDER BY updated_at DESC
             ) = 1
             """
-        ).df()
+            )
+            .df()
+        )
     except Exception as exc:  # noqa: BLE001
         log.warning(f"saldo_estoque: erro ao ler Bronze ({exc}) — snapshot ignorado.")
         return []
@@ -274,14 +280,14 @@ def _gen_saldo_estoque_snapshot(
     snapshot_rows: list[dict] = []
     for _, r in df_saldo.iterrows():
         id_prod, id_loja = int(r["id_produto"]), int(r["id_loja"])
-        qtd_disp  = int(r["qtd_disponivel"])
-        qtd_min   = int(r["qtd_minima"])
+        qtd_disp = int(r["qtd_disponivel"])
+        qtd_min = int(r["qtd_minima"])
 
-        mov_net   = movs_agg.get((id_prod, id_loja), 0.0)
-        saida     = abs(mov_net) if mov_net < 0 else 0.0
-        entrada   = mov_net      if mov_net > 0 else 0.0
+        mov_net = movs_agg.get((id_prod, id_loja), 0.0)
+        saida = abs(mov_net) if mov_net < 0 else 0.0
+        entrada = mov_net if mov_net > 0 else 0.0
 
-        pos_mov   = qtd_disp - int(saida) + int(entrada)
+        pos_mov = qtd_disp - int(saida) + int(entrada)
         restocking = 0
         if pos_mov < qtd_min:
             # Repõe automático: deixa 2× o mínimo com variação
@@ -292,16 +298,18 @@ def _gen_saldo_estoque_snapshot(
 
         nova_qtd = max(0, pos_mov + restocking)
 
-        snapshot_rows.append({
-            "id_saldo":              int(r["id_saldo"]),
-            "id_produto":            id_prod,
-            "id_loja":               id_loja,
-            "qtd_disponivel":        nova_qtd,
-            "qtd_reservada":         int(r["qtd_reservada"]),
-            "qtd_minima":            qtd_min,
-            "dt_ultima_atualizacao": target_date,
-            "updated_at":            ingested_at,
-        })
+        snapshot_rows.append(
+            {
+                "id_saldo": int(r["id_saldo"]),
+                "id_produto": id_prod,
+                "id_loja": id_loja,
+                "qtd_disponivel": nova_qtd,
+                "qtd_reservada": int(r["qtd_reservada"]),
+                "qtd_minima": qtd_min,
+                "dt_ultima_atualizacao": target_date,
+                "updated_at": ingested_at,
+            }
+        )
 
     log.info(f"  [saldo_estoque] snapshot de {len(snapshot_rows)} linhas gerado para {target_date}")
     return snapshot_rows
@@ -384,192 +392,216 @@ def gen_daily_to_parquet(target_date: date, ctx: dict, rng: random.Random) -> No
             liq_item = round2(preco * qtd - desconto)
             valor_bruto += round2(preco * qtd)
             valor_desconto += desconto
-            itens_temp.append({
-                "id_produto": prod["id"],
-                "qtd_vendida": qtd,
-                "preco_unitario": round2(preco),
-                "custo_unitario": round2(custo),
-                "desconto_item": desconto,
-                "valor_liquido_item": liq_item,
-                "updated_at": dt_ped,
-            })
+            itens_temp.append(
+                {
+                    "id_produto": prod["id"],
+                    "qtd_vendida": qtd,
+                    "preco_unitario": round2(preco),
+                    "custo_unitario": round2(custo),
+                    "desconto_item": desconto,
+                    "valor_liquido_item": liq_item,
+                    "updated_at": dt_ped,
+                }
+            )
 
         frete = 0.0 if not is_online or rng.random() < 0.3 else round2(rng.uniform(8, 35))
         valor_liquido = round2(valor_bruto - valor_desconto + frete)
         parcelas_n = rng.choices([1, 2, 3, 6, 10, 12], weights=[35, 15, 15, 15, 10, 10], k=1)[0]
 
-        pedidos_rows.append({
-            "id_pedido": id_ped,
-            "id_cliente": id_cliente,
-            "id_loja": id_loja,
-            "canal_venda": canal,
-            "status": status,
-            "dt_pedido": dt_ped,
-            "dt_confirmacao": dt_ped if status != "cancelado" else None,
-            "dt_cancelamento": dt_ped if status == "cancelado" else None,
-            "valor_bruto": round2(valor_bruto),
-            "valor_desconto": round2(valor_desconto),
-            "valor_frete": frete,
-            "valor_liquido": valor_liquido,
-            "parcelas": parcelas_n,
-            "metodo_pagamento": rng.choice(METODOS_PAGAMENTO),
-            "cupom": f"CUPOM{rng.randint(100, 999)}" if rng.random() < 0.1 else None,
-            "id_campanha": id_campanha_ativa if rng.random() < 0.3 else None,
-            "created_at": dt_ped,
-            "updated_at": dt_ped,
-        })
+        pedidos_rows.append(
+            {
+                "id_pedido": id_ped,
+                "id_cliente": id_cliente,
+                "id_loja": id_loja,
+                "canal_venda": canal,
+                "status": status,
+                "dt_pedido": dt_ped,
+                "dt_confirmacao": dt_ped if status != "cancelado" else None,
+                "dt_cancelamento": dt_ped if status == "cancelado" else None,
+                "valor_bruto": round2(valor_bruto),
+                "valor_desconto": round2(valor_desconto),
+                "valor_frete": frete,
+                "valor_liquido": valor_liquido,
+                "parcelas": parcelas_n,
+                "metodo_pagamento": rng.choice(METODOS_PAGAMENTO),
+                "cupom": f"CUPOM{rng.randint(100, 999)}" if rng.random() < 0.1 else None,
+                "id_campanha": id_campanha_ativa if rng.random() < 0.3 else None,
+                "created_at": dt_ped,
+                "updated_at": dt_ped,
+            }
+        )
 
         # Itens
         for it in itens_temp:
-            itens_rows.append({"id_item_pedido": _alloc(seqs, "vendas__itens_pedido", 1)[0],
-                                "id_pedido": id_ped, **it})
+            itens_rows.append({"id_item_pedido": _alloc(seqs, "vendas__itens_pedido", 1)[0], "id_pedido": id_ped, **it})
 
         # Entrega
         if status != "cancelado" and canal != "loja_fisica":
-            modal_key = "ML_ENV" if canal.startswith("marketplace_ml") else rng.choice(
-                ["SEDEX", "PAC", "JADLOG_E", "JADLOG_E2", "ML_ENV"])
+            modal_key = (
+                "ML_ENV"
+                if canal.startswith("marketplace_ml")
+                else rng.choice(["SEDEX", "PAC", "JADLOG_E", "JADLOG_E2", "ML_ENV"])
+            )
             modal = modalidades[modal_key]
             dt_post = target_date + timedelta(days=1)
             dt_prom = dt_post + timedelta(days=modal["prazo"] + rng.randint(-1, 2))
             entregue = status == "entregue"
             dt_ef = dt_prom + timedelta(days=rng.randint(-1, 3)) if entregue else None
-            entregas_rows.append({
-                "id_entrega": _alloc(seqs, "logistica__entregas", 1)[0],
-                "id_pedido": id_ped,
-                "id_transportadora": modal["id_trans"],
-                "id_modalidade": modal["id"],
-                "id_loja_origem": id_loja_ecom or id_loja,
-                "codigo_rastreio": f"BR{rng.randint(100000000, 999999999)}BR",
-                "dt_postagem": dt_post,
-                "dt_promessa": dt_prom,
-                "dt_efetiva": dt_ef,
-                "fl_sla_atendido": (dt_ef <= dt_prom) if dt_ef else None,
-                "status": "entregue" if entregue else "em_transito",
-                "updated_at": dt_ped,
-            })
+            entregas_rows.append(
+                {
+                    "id_entrega": _alloc(seqs, "logistica__entregas", 1)[0],
+                    "id_pedido": id_ped,
+                    "id_transportadora": modal["id_trans"],
+                    "id_modalidade": modal["id"],
+                    "id_loja_origem": id_loja_ecom or id_loja,
+                    "codigo_rastreio": f"BR{rng.randint(100000000, 999999999)}BR",
+                    "dt_postagem": dt_post,
+                    "dt_promessa": dt_prom,
+                    "dt_efetiva": dt_ef,
+                    "fl_sla_atendido": (dt_ef <= dt_prom) if dt_ef else None,
+                    "status": "entregue" if entregue else "em_transito",
+                    "updated_at": dt_ped,
+                }
+            )
 
         # Movimentações estoque
         if status != "cancelado":
             id_loja_estoque = id_loja if id_loja != id_loja_ecom else id_loja_cd
             for it in itens_temp:
-                movs_rows.append({
-                    "id_movimentacao": _alloc(seqs, "estoque__movimentacoes", 1)[0],
-                    "id_produto": it["id_produto"],
-                    "id_loja": id_loja_estoque,
-                    "tipo_mov": "saida",
-                    "qtd": -it["qtd_vendida"],
-                    "dt_movimentacao": dt_ped,
-                    "id_pedido": id_ped,
-                    "custo_unitario": it["custo_unitario"],
-                    "observacao": f"Venda pedido #{id_ped}",
-                    "updated_at": dt_ped,
-                })
+                movs_rows.append(
+                    {
+                        "id_movimentacao": _alloc(seqs, "estoque__movimentacoes", 1)[0],
+                        "id_produto": it["id_produto"],
+                        "id_loja": id_loja_estoque,
+                        "tipo_mov": "saida",
+                        "qtd": -it["qtd_vendida"],
+                        "dt_movimentacao": dt_ped,
+                        "id_pedido": id_ped,
+                        "custo_unitario": it["custo_unitario"],
+                        "observacao": f"Venda pedido #{id_ped}",
+                        "updated_at": dt_ped,
+                    }
+                )
 
         # Financeiro
         if status != "cancelado":
             id_lanc = _alloc(seqs, "financeiro__lancamentos", 1)[0]
-            lancamentos_rows.append({
-                "id_lancamento": id_lanc,
-                "id_pedido": id_ped,
-                "id_loja": id_loja,
-                "tipo": "receita",
-                "valor": valor_liquido,
-                "dt_lancamento": target_date,
-                "dt_competencia": target_date,
-                "descricao": f"Venda pedido #{id_ped} via {canal}",
-                "updated_at": dt_ped,
-            })
+            lancamentos_rows.append(
+                {
+                    "id_lancamento": id_lanc,
+                    "id_pedido": id_ped,
+                    "id_loja": id_loja,
+                    "tipo": "receita",
+                    "valor": valor_liquido,
+                    "dt_lancamento": target_date,
+                    "dt_competencia": target_date,
+                    "descricao": f"Venda pedido #{id_ped} via {canal}",
+                    "updated_at": dt_ped,
+                }
+            )
             val_parc = round2(valor_liquido / parcelas_n)
             for n in range(1, parcelas_n + 1):
                 dt_venc = target_date + timedelta(days=30 * n)
                 dt_pag = dt_venc - timedelta(days=rng.randint(0, 5)) if rng.random() < 0.75 else None
-                parcelas_rows.append({
-                    "id_parcela": _alloc(seqs, "financeiro__parcelas", 1)[0],
-                    "id_lancamento": id_lanc,
-                    "numero_parcela": n,
-                    "valor_parcela": val_parc,
-                    "dt_vencimento": dt_venc,
-                    "dt_pagamento": dt_pag,
-                    "status": "pago" if dt_pag else "pendente",
-                    "updated_at": now_dt,
-                })
+                parcelas_rows.append(
+                    {
+                        "id_parcela": _alloc(seqs, "financeiro__parcelas", 1)[0],
+                        "id_lancamento": id_lanc,
+                        "numero_parcela": n,
+                        "valor_parcela": val_parc,
+                        "dt_vencimento": dt_venc,
+                        "dt_pagamento": dt_pag,
+                        "status": "pago" if dt_pag else "pendente",
+                        "updated_at": now_dt,
+                    }
+                )
             dt_venc_cr = target_date + timedelta(days=rng.randint(1, parcelas_n * 30))
             dt_pag_cr = dt_venc_cr - timedelta(days=rng.randint(0, 3)) if status == "entregue" else None
-            contas_rec_rows.append({
-                "id_conta": _alloc(seqs, "financeiro__contas_receber", 1)[0],
-                "id_pedido": id_ped,
-                "valor_original": valor_liquido,
-                "valor_pago": valor_liquido if dt_pag_cr else 0,
-                "dt_vencimento": dt_venc_cr,
-                "dt_pagamento": dt_pag_cr,
-                "status": "pago" if dt_pag_cr else "pendente",
-                "updated_at": dt_ped,
-            })
+            contas_rec_rows.append(
+                {
+                    "id_conta": _alloc(seqs, "financeiro__contas_receber", 1)[0],
+                    "id_pedido": id_ped,
+                    "valor_original": valor_liquido,
+                    "valor_pago": valor_liquido if dt_pag_cr else 0,
+                    "dt_vencimento": dt_venc_cr,
+                    "dt_pagamento": dt_pag_cr,
+                    "status": "pago" if dt_pag_cr else "pendente",
+                    "updated_at": dt_ped,
+                }
+            )
 
         # Comissão
         if canal == "loja_fisica" and status != "cancelado":
             vendedores = vend_by_loja.get(id_loja, [])
             if vendedores:
                 pct = rng.uniform(0.012, 0.025)
-                comissoes_rows.append({
-                    "id_comissao": _alloc(seqs, "rh__comissoes", 1)[0],
-                    "id_vendedor": rng.choice(vendedores),
-                    "id_pedido": id_ped,
-                    "valor_venda": valor_liquido,
-                    "percentual_comissao": round2(pct),
-                    "valor_comissao": round2(valor_liquido * pct),
-                    "dt_competencia": target_date,
-                    "status": "pendente",
-                    "updated_at": dt_ped,
-                })
+                comissoes_rows.append(
+                    {
+                        "id_comissao": _alloc(seqs, "rh__comissoes", 1)[0],
+                        "id_vendedor": rng.choice(vendedores),
+                        "id_pedido": id_ped,
+                        "valor_venda": valor_liquido,
+                        "percentual_comissao": round2(pct),
+                        "valor_comissao": round2(valor_liquido * pct),
+                        "dt_competencia": target_date,
+                        "status": "pendente",
+                        "updated_at": dt_ped,
+                    }
+                )
 
         # Web analytics — sessão convertida
         if canal != "loja_fisica":
             dt_ini = dt_ped - timedelta(minutes=rng.randint(5, 40))
-            sessoes_rows.append({
-                "id_sessao": _alloc(seqs, "web_analytics__sessoes", 1)[0],
-                "id_cliente": id_cliente,
-                "canal_origem": canal if "marketplace" not in canal else "marketplace",
-                "device_type": rng.choice(["desktop", "mobile", "mobile", "tablet"]),
-                "dt_inicio": dt_ini,
-                "dt_fim": dt_ped + timedelta(minutes=rng.randint(1, 15)),
-                "paginas_visitadas": rng.randint(3, 20),
-                "converteu": status != "cancelado",
-                "id_pedido": id_ped if status != "cancelado" else None,
-                "updated_at": dt_ped,
-            })
+            sessoes_rows.append(
+                {
+                    "id_sessao": _alloc(seqs, "web_analytics__sessoes", 1)[0],
+                    "id_cliente": id_cliente,
+                    "canal_origem": canal if "marketplace" not in canal else "marketplace",
+                    "device_type": rng.choice(["desktop", "mobile", "mobile", "tablet"]),
+                    "dt_inicio": dt_ini,
+                    "dt_fim": dt_ped + timedelta(minutes=rng.randint(1, 15)),
+                    "paginas_visitadas": rng.randint(3, 20),
+                    "converteu": status != "cancelado",
+                    "id_pedido": id_ped if status != "cancelado" else None,
+                    "updated_at": dt_ped,
+                }
+            )
 
         # Devoluções
         if status == "devolvido" and itens_temp:
             item = rng.choice(itens_temp)
-            dev_rows.append({
-                "id_devolucao": _alloc(seqs, "vendas__devolucoes", 1)[0],
-                "id_pedido": id_ped,
-                "id_produto": item["id_produto"],
-                "dt_devolucao": target_date + timedelta(days=rng.randint(5, 30)),
-                "motivo": rng.choice(MOTIVOS_DEVOLUCAO),
-                "qtd_devolvida": item["qtd_vendida"],
-                "valor_devolvido": item["valor_liquido_item"],
-                "status": "aprovada",
-                "updated_at": now_dt,
-            })
+            dev_rows.append(
+                {
+                    "id_devolucao": _alloc(seqs, "vendas__devolucoes", 1)[0],
+                    "id_pedido": id_ped,
+                    "id_produto": item["id_produto"],
+                    "dt_devolucao": target_date + timedelta(days=rng.randint(5, 30)),
+                    "motivo": rng.choice(MOTIVOS_DEVOLUCAO),
+                    "qtd_devolvida": item["qtd_vendida"],
+                    "valor_devolvido": item["valor_liquido_item"],
+                    "status": "aprovada",
+                    "updated_at": now_dt,
+                }
+            )
 
     # Sessões sem conversão (~7× online orders)
     n_online = sum(1 for p in pedidos_rows if p["canal_venda"] != "loja_fisica")
     for _ in range(n_online * 7):
         dt_ini = rand_ts(target_date, rng)
-        sessoes_rows.append({
-            "id_sessao": _alloc(seqs, "web_analytics__sessoes", 1)[0],
-            "id_cliente": rng.choice(cliente_ids) if rng.random() < 0.4 else None,
-            "canal_origem": rng.choice(["organico", "search", "social", "email", "direto"]),
-            "device_type": rng.choice(["desktop", "mobile", "mobile", "tablet"]),
-            "dt_inicio": dt_ini,
-            "dt_fim": dt_ini + timedelta(minutes=rng.randint(1, 30)),
-            "paginas_visitadas": rng.randint(1, 8),
-            "converteu": False,
-            "id_pedido": None,
-            "updated_at": dt_ini,
-        })
+        sessoes_rows.append(
+            {
+                "id_sessao": _alloc(seqs, "web_analytics__sessoes", 1)[0],
+                "id_cliente": rng.choice(cliente_ids) if rng.random() < 0.4 else None,
+                "canal_origem": rng.choice(["organico", "search", "social", "email", "direto"]),
+                "device_type": rng.choice(["desktop", "mobile", "mobile", "tablet"]),
+                "dt_inicio": dt_ini,
+                "dt_fim": dt_ini + timedelta(minutes=rng.randint(1, 30)),
+                "paginas_visitadas": rng.randint(1, 8),
+                "converteu": False,
+                "id_pedido": None,
+                "updated_at": dt_ini,
+            }
+        )
 
     # Eventos de carrinho (sessões convertidas)
     eventos_rows: list[dict] = []
@@ -578,51 +610,59 @@ def gen_daily_to_parquet(target_date: date, ctx: dict, rng: random.Random) -> No
             continue
         prods_ev = rng.sample(produtos, min(rng.randint(1, 4), len(produtos)))
         for prod in prods_ev:
-            eventos_rows.append({
+            eventos_rows.append(
+                {
+                    "id_evento": _alloc(seqs, "web_analytics__eventos_carrinho", 1)[0],
+                    "id_sessao": sess["id_sessao"],
+                    "id_produto": prod["id"],
+                    "tipo_evento": "add_to_cart",
+                    "dt_evento": sess["dt_inicio"],
+                    "qtd": 1,
+                    "preco_na_epoca": prod["preco"],
+                    "updated_at": sess["updated_at"],
+                }
+            )
+        eventos_rows.append(
+            {
                 "id_evento": _alloc(seqs, "web_analytics__eventos_carrinho", 1)[0],
                 "id_sessao": sess["id_sessao"],
-                "id_produto": prod["id"],
-                "tipo_evento": "add_to_cart",
-                "dt_evento": sess["dt_inicio"],
+                "id_produto": rng.choice(prods_ev)["id"],
+                "tipo_evento": "purchase",
+                "dt_evento": sess["dt_fim"],
                 "qtd": 1,
-                "preco_na_epoca": prod["preco"],
+                "preco_na_epoca": rng.choice(prods_ev)["preco"],
                 "updated_at": sess["updated_at"],
-            })
-        eventos_rows.append({
-            "id_evento": _alloc(seqs, "web_analytics__eventos_carrinho", 1)[0],
-            "id_sessao": sess["id_sessao"],
-            "id_produto": rng.choice(prods_ev)["id"],
-            "tipo_evento": "purchase",
-            "dt_evento": sess["dt_fim"],
-            "qtd": 1,
-            "preco_na_epoca": rng.choice(prods_ev)["preco"],
-            "updated_at": sess["updated_at"],
-        })
+            }
+        )
 
     # Leads + atribuição de campanha
     if campanhas_ativas:
         for _ in range(rng.randint(50, 300)):
             camp = rng.choice(campanhas_ativas)
-            lead_rows.append({
-                "id_lead": _alloc(seqs, "marketing__leads", 1)[0],
-                "id_campanha": camp["id"],
-                "id_cliente": rng.choice(cliente_ids) if rng.random() < 0.5 else None,
-                "canal": rng.choice(["email", "social", "search", "display"]),
-                "dt_lead": target_date,
-                "convertido": rng.random() < 0.05,
-                "updated_at": now_dt,
-            })
+            lead_rows.append(
+                {
+                    "id_lead": _alloc(seqs, "marketing__leads", 1)[0],
+                    "id_campanha": camp["id"],
+                    "id_cliente": rng.choice(cliente_ids) if rng.random() < 0.5 else None,
+                    "canal": rng.choice(["email", "social", "search", "display"]),
+                    "dt_lead": target_date,
+                    "convertido": rng.random() < 0.05,
+                    "updated_at": now_dt,
+                }
+            )
         for ped in pedidos_rows:
             if ped.get("id_campanha") and ped["status"] != "cancelado":
-                attr_rows.append({
-                    "id_atribuicao": _alloc(seqs, "marketing__atribuicao", 1)[0],
-                    "id_pedido": ped["id_pedido"],
-                    "id_campanha": ped["id_campanha"],
-                    "canal_atribuicao": ped["canal_venda"],
-                    "tipo_atribuicao": "last_click",
-                    "peso": 1.0,
-                    "updated_at": now_dt,
-                })
+                attr_rows.append(
+                    {
+                        "id_atribuicao": _alloc(seqs, "marketing__atribuicao", 1)[0],
+                        "id_pedido": ped["id_pedido"],
+                        "id_campanha": ped["id_campanha"],
+                        "canal_atribuicao": ped["canal_venda"],
+                        "tipo_atribuicao": "last_click",
+                        "peso": 1.0,
+                        "updated_at": now_dt,
+                    }
+                )
 
     # Persiste sequências ANTES de escrever Parquet (atômico em caso de falha parcial)
     _save_seqs(seqs)
@@ -632,20 +672,20 @@ def gen_daily_to_parquet(target_date: date, ctx: dict, rng: random.Random) -> No
 
     # ── Escreve em Parquet ────────────────────────────────────────────────────
     batches = [
-        ("vendas.pedidos",                  pedidos_rows),
-        ("vendas.itens_pedido",             itens_rows),
-        ("vendas.devolucoes",               dev_rows),
-        ("logistica.entregas",              entregas_rows),
-        ("estoque.movimentacoes",           movs_rows),
-        ("estoque.saldo_estoque",           saldo_rows),
-        ("financeiro.lancamentos",          lancamentos_rows),
-        ("financeiro.parcelas",             parcelas_rows),
-        ("financeiro.contas_receber",       contas_rec_rows),
-        ("rh.comissoes",                    comissoes_rows),
-        ("web_analytics.sessoes",           sessoes_rows),
-        ("web_analytics.eventos_carrinho",  eventos_rows),
-        ("marketing.leads",                 lead_rows),
-        ("marketing.atribuicao",            attr_rows),
+        ("vendas.pedidos", pedidos_rows),
+        ("vendas.itens_pedido", itens_rows),
+        ("vendas.devolucoes", dev_rows),
+        ("logistica.entregas", entregas_rows),
+        ("estoque.movimentacoes", movs_rows),
+        ("estoque.saldo_estoque", saldo_rows),
+        ("financeiro.lancamentos", lancamentos_rows),
+        ("financeiro.parcelas", parcelas_rows),
+        ("financeiro.contas_receber", contas_rec_rows),
+        ("rh.comissoes", comissoes_rows),
+        ("web_analytics.sessoes", sessoes_rows),
+        ("web_analytics.eventos_carrinho", eventos_rows),
+        ("marketing.leads", lead_rows),
+        ("marketing.atribuicao", attr_rows),
     ]
 
     total = 0

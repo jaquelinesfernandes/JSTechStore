@@ -2027,11 +2027,11 @@ def gen_orcamentos(conn, loja_ids: dict[str, int], start_date: date, end_date: d
 
     # Ranges (low, high) por canal — calibrados ao mix real de receita
     METAS_CANAL = {
-        "loja_fisica":        (1_000_000, 2_200_000),  # por loja física/mês
-        "site_proprio":       (10_000_000, 18_000_000),  # ECOM/mês
-        "marketplace_ml":     (7_000_000, 13_000_000),   # ECOM/mês
-        "marketplace_amazon": (5_000_000, 9_500_000),    # ECOM/mês
-        "marketplace_shopee": (3_000_000, 6_500_000),    # ECOM/mês
+        "loja_fisica": (1_000_000, 2_200_000),  # por loja física/mês
+        "site_proprio": (10_000_000, 18_000_000),  # ECOM/mês
+        "marketplace_ml": (7_000_000, 13_000_000),  # ECOM/mês
+        "marketplace_amazon": (5_000_000, 9_500_000),  # ECOM/mês
+        "marketplace_shopee": (3_000_000, 6_500_000),  # ECOM/mês
     }
 
     rows = []

@@ -91,7 +91,9 @@ def main() -> int:
 
     client = bigquery.Client(project=GCP_PROJECT, location=BQ_LOCATION)
 
-    print(f"{'[DRY-RUN] ' if args.dry_run else ''}Criando {len(TABLES)} external tables em {GCP_PROJECT}.{BQ_DATASET}...")
+    print(
+        f"{'[DRY-RUN] ' if args.dry_run else ''}Criando {len(TABLES)} external tables em {GCP_PROJECT}.{BQ_DATASET}..."
+    )
     for schema, table in TABLES:
         try:
             create_external_table(client, schema, table, args.dry_run)

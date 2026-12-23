@@ -41,11 +41,16 @@ TRANSACTIONAL_TABLES = """
 """
 
 PRESERVED = [
-    "clientes.clientes", "clientes.enderecos",
-    "rh.lojas", "rh.vendedores",
-    "produtos.categorias", "produtos.fornecedores",
-    "produtos.produtos", "produtos.precos",
-    "logistica.transportadoras", "logistica.modalidades",
+    "clientes.clientes",
+    "clientes.enderecos",
+    "rh.lojas",
+    "rh.vendedores",
+    "produtos.categorias",
+    "produtos.fornecedores",
+    "produtos.produtos",
+    "produtos.precos",
+    "logistica.transportadoras",
+    "logistica.modalidades",
     "marketing.campanhas",
 ]
 

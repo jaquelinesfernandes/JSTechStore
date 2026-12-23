@@ -113,6 +113,7 @@ def upload_to_gcs(local_path: Path, table: TableConfig, ingested_at: datetime) -
         return
     try:
         from google.cloud import storage  # import lazy — só quando GCS_BUCKET está definido
+
         client = storage.Client()
         bucket = client.bucket(GCS_BUCKET)
         blob_name = (
