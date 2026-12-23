@@ -12,25 +12,28 @@ target-path:  "target"
 clean-targets: ["target", "dbt_packages"]
 
 vars:
-  bronze_path: "{{ env_var('BRONZE_PATH', 'data/bronze') }}"
-  start_date:  '2023-07-21'
-  end_date:    '2026-07-20'
-  dim_inicio:  '2023-01-01'
-  dim_fim:     '2027-12-31'
+  bronze_path:  "{{ env_var('BRONZE_PATH', 'data/bronze') }}"
+  start_date:   '2021-07-21'
+  end_date:     '2026-07-20'
+  dim_inicio:   '2021-01-01'
+  dim_fim:      '2027-12-31'
 
 models:
   jstechstore:
     bronze:
+      +schema: bronze
       +materialized: incremental
       +on_schema_change: sync_all_columns
       +tags: ['bronze', 'staging']
 
     silver:
+      +schema: silver
       +materialized: incremental
       +on_schema_change: sync_all_columns
       +tags: ['silver']
 
     gold:
+      +schema: gold
       dimensions:
         +materialized: table
         +tags: ['gold', 'dimension']

@@ -87,6 +87,6 @@ LEFT JOIN devolucoes_agg  da ON da.id_pedido = p.id_pedido
 LEFT JOIN status_hierarquia sh ON sh.id_pedido = p.id_pedido
 {% if is_incremental() %}
 WHERE p._ingested_at > (
-    SELECT COALESCE(MAX(_ingested_at), '1970-01-01'::TIMESTAMPTZ) FROM {{ this }}
+    SELECT COALESCE(MAX(_ingested_at), CAST('1970-01-01' AS TIMESTAMP)) FROM {{ this }}
 )
 {% endif %}

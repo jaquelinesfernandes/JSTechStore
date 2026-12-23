@@ -26,6 +26,8 @@ logging.basicConfig(
 )
 log = logging.getLogger(__name__)
 
+GOLD_SCHEMA = "main_gold"
+
 GOLD_TABLES = [
     # Dimensões
     "dim_campanha",
@@ -44,7 +46,7 @@ GOLD_TABLES = [
     "fato_estoque",
     "fato_financeiro",
     "fato_orcamento",
-    "fato_cliente_interacao",
+    # fato_cliente_interacao excluída: 25M linhas / 1.6 GB — ultrapassa limite Power BI 1 GB
 ]
 
 
@@ -52,12 +54,13 @@ def export_table(con: duckdb.DuckDBPyConnection, table: str, output_dir: Path) -
     """Export one table to Parquet. Returns stats dict."""
     t0 = time.time()
     output = output_dir / f"{table}.parquet"
+    qualified = f"{GOLD_SCHEMA}.{table}"
 
     con.execute(
-        f"COPY {table} TO '{output.as_posix()}' (FORMAT PARQUET, COMPRESSION SNAPPY)"
+        f"COPY {qualified} TO '{output.as_posix()}' (FORMAT PARQUET, COMPRESSION SNAPPY)"
     )
 
-    count = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+    count = con.execute(f"SELECT COUNT(*) FROM {qualified}").fetchone()[0]
     size_mb = output.stat().st_size / (1024 * 1024)
     elapsed = time.time() - t0
 

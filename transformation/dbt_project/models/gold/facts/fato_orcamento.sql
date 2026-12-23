@@ -1,7 +1,6 @@
 {{
     config(
         unique_key='sk_orcamento',
-        post_hook="ANALYZE {{ this }}"
     )
 }}
 
@@ -14,7 +13,7 @@ WITH orcamentos AS (
     SELECT * FROM {{ ref('stg_financeiro__orcamentos') }}
     {% if is_incremental() %}
     WHERE _ingested_at > (
-        SELECT COALESCE(MAX(_ingested_at), '1970-01-01'::TIMESTAMPTZ) FROM {{ this }}
+        SELECT COALESCE(MAX(_ingested_at), '1970-01-01'::TIMESTAMP) FROM {{ this }}
     )
     {% endif %}
 ),

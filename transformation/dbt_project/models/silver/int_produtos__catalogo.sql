@@ -59,6 +59,6 @@ LEFT JOIN fornecedores    f  ON f.id_fornecedor  = p.id_fornecedor
 LEFT JOIN precos_vigentes pv ON pv.id_produto    = p.id_produto
 {% if is_incremental() %}
 WHERE p._ingested_at > (
-    SELECT COALESCE(MAX(_ingested_at), '1970-01-01'::TIMESTAMPTZ) FROM {{ this }}
+    SELECT COALESCE(MAX(_ingested_at), CAST('1970-01-01' AS TIMESTAMP)) FROM {{ this }}
 )
 {% endif %}

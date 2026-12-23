@@ -1,14 +1,16 @@
 jstechstore:
-  target: dev
+  target: local
   outputs:
-    dev:
+    local:
       type: duckdb
       path: "{{ env_var('DUCKDB_PATH', 'data/gold/jstechstore.duckdb') }}"
       threads: 4
-      schema: main
+      extensions:
+        - parquet
 
     prod:
       type: duckdb
       path: "{{ env_var('DUCKDB_PATH', 'data/gold/jstechstore.duckdb') }}"
       threads: 8
-      schema: main
+      extensions:
+        - parquet

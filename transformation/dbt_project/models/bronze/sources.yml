@@ -1,0 +1,47 @@
+version: 2
+
+# Bronze sources — documentação de linhagem.
+# Os modelos leem diretamente via read_parquet() com {{ var("bronze_path") }}.
+# Este arquivo existe apenas para registrar a origem dos dados no dbt docs.
+
+sources:
+  - name: bronze_parquet
+    description: "Arquivos Parquet Bronze em {{ var('bronze_path') }} (local)"
+    tables:
+      # vendas
+      - name: vendas__pedidos
+      - name: vendas__itens_pedido
+      - name: vendas__devolucoes
+      # clientes
+      - name: clientes__clientes
+      - name: clientes__enderecos
+      - name: clientes__techpoints
+      # produtos
+      - name: produtos__produtos
+      - name: produtos__categorias
+      - name: produtos__fornecedores
+      - name: produtos__precos
+      # estoque
+      - name: estoque__saldo_estoque
+      - name: estoque__movimentacoes
+      # logistica
+      - name: logistica__entregas
+      - name: logistica__transportadoras
+      - name: logistica__modalidades
+      # financeiro
+      - name: financeiro__lancamentos
+      - name: financeiro__parcelas
+      - name: financeiro__contas_receber
+      - name: financeiro__orcamentos
+      # marketing
+      - name: marketing__campanhas
+      - name: marketing__leads
+      - name: marketing__atribuicao
+      # rh
+      - name: rh__lojas
+      - name: rh__vendedores
+      - name: rh__metas
+      - name: rh__comissoes
+      # web_analytics
+      - name: web_analytics__sessoes
+      - name: web_analytics__eventos_carrinho
